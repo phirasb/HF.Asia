@@ -1,4 +1,5 @@
 import GradientTile from "./GradientTile";
+import AddToCartButton from "./AddToCartButton";
 import type { Product } from "@/data/gear";
 
 export default function ProductCard({ product }: { product: Product }) {
@@ -13,9 +14,7 @@ export default function ProductCard({ product }: { product: Product }) {
         <p className="flex-1 text-sm text-navy/70">{product.summary}</p>
         <div className="flex items-center justify-between pt-2">
           <span className="text-lg font-bold text-magenta">{product.price}</span>
-          <span className="rounded-full border border-navy/15 px-3 py-1 text-xs font-semibold text-navy">
-            Enquire
-          </span>
+          <AddToCartButton product={product} />
         </div>
       </div>
     </div>

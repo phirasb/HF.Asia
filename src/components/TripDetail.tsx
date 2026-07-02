@@ -3,7 +3,13 @@ import Button from "./Button";
 import Container from "./Container";
 import type { Trip } from "@/data/trips";
 
-export default function TripDetail({ trip }: { trip: Trip }) {
+export default function TripDetail({
+  trip,
+  bookingType,
+}: {
+  trip: Trip;
+  bookingType: "hike-fly" | "tandem";
+}) {
   return (
     <>
       <GradientTile gradient={trip.gradient} className="h-64 w-full sm:h-80" label={trip.difficulty} />
@@ -44,8 +50,12 @@ export default function TripDetail({ trip }: { trip: Trip }) {
             <span>Level</span>
             <span className="font-semibold text-navy">{trip.difficulty}</span>
           </div>
-          <Button href="/contact" variant="secondary" className="mt-2 w-full">
-            Enquire about this trip
+          <Button
+            href={`/booking?type=${bookingType}&slug=${trip.slug}`}
+            variant="secondary"
+            className="mt-2 w-full"
+          >
+            Book this trip
           </Button>
         </aside>
       </Container>

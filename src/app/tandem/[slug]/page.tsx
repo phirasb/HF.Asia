@@ -25,5 +25,5 @@ export default async function TandemTripPage({
   const { slug } = await params;
   const trip = tandemTours.find((t) => t.slug === slug);
   if (!trip) notFound();
-  return <TripDetail trip={trip} />;
+  return <TripDetail trip={trip} bookingType="tandem" />;
 }

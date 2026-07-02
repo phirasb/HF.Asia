@@ -1,3 +1,4 @@
+import Link from "next/link";
 import GradientTile from "./GradientTile";
 import type { Course } from "@/data/courses";
 
@@ -20,6 +21,12 @@ export default function CourseCard({ course }: { course: Course }) {
             </li>
           ))}
         </ul>
+        <Link
+          href={`/booking?type=course&slug=${course.slug}`}
+          className="mt-3 inline-flex items-center justify-center rounded-full sunset-gradient px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+        >
+          Book This Course
+        </Link>
       </div>
     </div>
   );
