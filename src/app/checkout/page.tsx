@@ -6,36 +6,53 @@ import Container from "@/components/Container";
 import { useCart } from "@/context/CartContext";
 import { formatCurrency } from "@/lib/currency";
 
-function generateOrderId() {
-  return `HFA-${Math.floor(100000 + Math.random() * 900000)}`;
-}
-
 export default function CheckoutPage() {
   const { items, subtotal, clear } = useCart();
-  const [orderId, setOrderId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const shipping = items.length > 0 ? 15 : 0;
   const total = subtotal + shipping;
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setOrderId(generateOrderId());
-    clear();
-  }
+    setError(null);
+    setSubmitting(true);
 
-  if (orderId) {
-    return (
-      <Container className="flex flex-col items-center gap-4 py-24 text-center">
-        <h1 className="font-display text-3xl font-bold text-navy">Thank you for your order!</h1>
-        <p className="max-w-md text-navy/70">
-          Your order reference is <span className="font-semibold text-magenta">{orderId}</span>.
-          Our team will email you shortly to confirm payment and shipping — no charge has been
-          made yet.
-        </p>
-        <Link href="/gear" className="text-sm font-semibold text-magenta">
-          Continue shopping &rarr;
-        </Link>
-      </Container>
-    );
+    const form = new FormData(e.currentTarget);
+
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: form.get("name"),
+          email: form.get("email"),
+          phone: form.get("phone"),
+          address: form.get("address"),
+          city: form.get("city"),
+          country: form.get("country"),
+          subtotal,
+          shipping,
+          total,
+          items: items.map((item) => ({
+            slug: item.slug,
+            name: item.name,
+            category: item.category,
+            price: item.price,
+            qty: item.qty,
+          })),
+        }),
+      });
+
+      if (!res.ok) throw new Error("Could not place your order. Please try again.");
+
+      const data = (await res.json()) as { orderNumber: string; redirectUrl: string };
+      clear();
+      window.location.href = data.redirectUrl;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setSubmitting(false);
+    }
   }
 
   if (items.length === 0) {
@@ -129,16 +146,20 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
+
           <p className="text-xs text-navy/50">
-            No online payment is processed yet — placing an order sends a request to our team, who
-            will follow up to arrange payment and shipping.
+            Orders are recorded immediately. If online payment is enabled you&apos;ll be taken to
+            our secure payment page next; otherwise our team will follow up to arrange payment and
+            shipping.
           </p>
 
           <button
             type="submit"
-            className="sunset-gradient mt-2 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-white hover:opacity-90"
+            disabled={submitting}
+            className="sunset-gradient mt-2 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
           >
-            Place Order
+            {submitting ? "Placing order…" : "Place Order"}
           </button>
         </form>
 

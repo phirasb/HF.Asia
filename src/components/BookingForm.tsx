@@ -33,6 +33,8 @@ export default function BookingForm({
   const [selectedKey, setSelectedKey] = useState(preselected ? optionKey(preselected) : "");
   const [participants, setParticipants] = useState(1);
   const [reference, setReference] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const selected = useMemo(
     () => options.find((o) => optionKey(o) === selectedKey) ?? null,
@@ -41,9 +43,40 @@ export default function BookingForm({
 
   const estimatedTotal = selected ? parsePrice(selected.price) * participants : 0;
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setReference(`HFA-BK-${Math.floor(100000 + Math.random() * 900000)}`);
+    if (!selected) return;
+    setError(null);
+    setSubmitting(true);
+
+    const form = new FormData(e.currentTarget);
+
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: selected.type,
+          itemSlug: selected.slug,
+          itemTitle: selected.title,
+          name: form.get("name"),
+          email: form.get("email"),
+          preferredDate: form.get("date"),
+          participants,
+          notes: form.get("notes"),
+          estimatedTotal,
+        }),
+      });
+
+      if (!res.ok) throw new Error("Could not submit your booking. Please try again.");
+
+      const data = (await res.json()) as { reference: string };
+      setReference(data.reference);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (reference) {
@@ -157,11 +190,14 @@ export default function BookingForm({
           />
         </div>
 
+        {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
+
         <button
           type="submit"
-          className="sunset-gradient mt-2 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-white hover:opacity-90"
+          disabled={submitting}
+          className="sunset-gradient mt-2 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
         >
-          Request Booking
+          {submitting ? "Submitting…" : "Request Booking"}
         </button>
       </div>
 
